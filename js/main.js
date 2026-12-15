@@ -29,6 +29,49 @@ let distance = 0;
 let levelDistance = levelConfig.levelDistance;
 const finishLineHeight = 28;
 let finishLineY = null;
+let shakeTimer = 0;
+let flashAlpha = 0;
+
+let audioCtx = null;
+
+function ensureAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTone(freq, duration, type = 'sine', volume = 0.12) {
+  if (!audioCtx) {
+    return;
+  }
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playPickupSound() {
+  playTone(880, 0.12, 'sine', 0.1);
+}
+
+function playCrashSound() {
+  playTone(110, 0.3, 'sawtooth', 0.16);
+}
+
+function playWinSound() {
+  playTone(523.25, 0.15, 'triangle', 0.12);
+  setTimeout(() => playTone(659.25, 0.2, 'triangle', 0.12), 110);
+}
 
 const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height, levelConfig);
@@ -67,6 +110,7 @@ function setKeyState(code, isPressed) {
 }
 
 function handleOverlayAction() {
+  ensureAudio();
   if (gameState === GAME_STATE.WIN) {
     level = level < LEVELS.length ? level + 1 : 1;
   }
@@ -104,6 +148,40 @@ canvas.addEventListener('click', (e) => {
   } else if (ui.isRestartClicked(x, y)) {
     startOrRestartGame();
   }
+});
+
+function updateTouchSteer(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((clientX - rect.left) / rect.width) * canvas.width;
+  const playerCenter = player.x + player.width / 2;
+  input.left = x < playerCenter - 16;
+  input.right = x > playerCenter + 16;
+}
+
+canvas.addEventListener(
+  'touchstart',
+  (e) => {
+    ensureAudio();
+    if (gameState === GAME_STATE.PLAYING && e.touches.length > 0) {
+      updateTouchSteer(e.touches[0].clientX);
+    }
+  },
+  { passive: true }
+);
+
+canvas.addEventListener(
+  'touchmove',
+  (e) => {
+    if (gameState === GAME_STATE.PLAYING && e.touches.length > 0) {
+      updateTouchSteer(e.touches[0].clientX);
+    }
+  },
+  { passive: true }
+);
+
+canvas.addEventListener('touchend', () => {
+  input.left = false;
+  input.right = false;
 });
 
 function startOrRestartGame() {
@@ -196,16 +274,23 @@ function checkAABB(a, b) {
   );
 }
 
+function triggerCrash() {
+  gameState = GAME_STATE.LOSE;
+  shakeTimer = 0.35;
+  flashAlpha = 0.55;
+  playCrashSound();
+}
+
 function checkCollisions() {
   for (const car of traffic.cars) {
     if (checkAABB(player, car)) {
-      gameState = GAME_STATE.LOSE;
+      triggerCrash();
       return;
     }
   }
   for (const obstacle of obstacles.obstacles) {
     if (checkAABB(player, obstacle)) {
-      gameState = GAME_STATE.LOSE;
+      triggerCrash();
       return;
     }
   }
@@ -240,7 +325,11 @@ function update(dt) {
   obstacles.update(dt);
   pickups.update(dt);
 
-  score += pickups.collectCollisions(player, checkAABB);
+  const earned = pickups.collectCollisions(player, checkAABB);
+  if (earned > 0) {
+    score += earned;
+    playPickupSound();
+  }
   checkCollisions();
 
   if (
@@ -254,6 +343,7 @@ function update(dt) {
     })
   ) {
     gameState = GAME_STATE.WIN;
+    playWinSound();
   }
 }
 
@@ -277,6 +367,14 @@ function drawFinishLine() {
 }
 
 function render() {
+  ctx.save();
+  if (shakeTimer > 0) {
+    const magnitude = 6 * (shakeTimer / 0.35);
+    const dx = (Math.random() * 2 - 1) * magnitude;
+    const dy = (Math.random() * 2 - 1) * magnitude;
+    ctx.translate(dx, dy);
+  }
+
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawRoad();
   drawFinishLine();
@@ -284,10 +382,17 @@ function render() {
   pickups.draw(ctx);
   traffic.draw(ctx);
   player.draw(ctx);
+
+  if (flashAlpha > 0) {
+    ctx.fillStyle = `rgba(239, 68, 68, ${flashAlpha})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   ui.drawHUD(ctx, { score, level, timeRemaining });
   if (gameState !== GAME_STATE.PLAYING) {
     ui.drawOverlay(ctx, gameState, { score, level });
   }
+  ctx.restore();
 }
 
 function gameLoop(timestamp) {
@@ -297,6 +402,13 @@ function gameLoop(timestamp) {
 
   const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
   lastTime = timestamp;
+
+  if (shakeTimer > 0) {
+    shakeTimer = Math.max(0, shakeTimer - dt);
+  }
+  if (flashAlpha > 0) {
+    flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
+  }
 
   update(dt);
   render();
