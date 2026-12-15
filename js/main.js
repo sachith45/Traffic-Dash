@@ -1,7 +1,45 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+const ROAD = {
+  x: 40,
+  width: 400,
+  lanes: 4,
+  shoulderWidth: 8,
+};
+
 let lastTime = 0;
+
+function drawRoad() {
+  // Grass / off-road shoulders
+  ctx.fillStyle = '#1b2b22';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Asphalt road surface
+  ctx.fillStyle = '#262a33';
+  ctx.fillRect(ROAD.x, 0, ROAD.width, canvas.height);
+
+  // Road edges (solid lines)
+  ctx.fillStyle = '#e5e9f0';
+  ctx.fillRect(ROAD.x, 0, ROAD.shoulderWidth, canvas.height);
+  ctx.fillRect(ROAD.x + ROAD.width - ROAD.shoulderWidth, 0, ROAD.shoulderWidth, canvas.height);
+
+  // Dashed lane dividers
+  const laneWidth = ROAD.width / ROAD.lanes;
+  ctx.strokeStyle = '#d8dee9';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([24, 20]);
+
+  for (let i = 1; i < ROAD.lanes; i++) {
+    const laneX = ROAD.x + i * laneWidth;
+    ctx.beginPath();
+    ctx.moveTo(laneX, 0);
+    ctx.lineTo(laneX, canvas.height);
+    ctx.stroke();
+  }
+
+  ctx.setLineDash([]);
+}
 
 function update(dt) {
   // Game state updates will go here
@@ -9,10 +47,7 @@ function update(dt) {
 
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Temporary background fill
-  ctx.fillStyle = '#1c2029';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawRoad();
 }
 
 function gameLoop(timestamp) {
