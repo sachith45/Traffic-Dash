@@ -66,6 +66,13 @@ function setKeyState(code, isPressed) {
   }
 }
 
+function handleOverlayAction() {
+  if (gameState === GAME_STATE.WIN) {
+    level = level < LEVELS.length ? level + 1 : 1;
+  }
+  startOrRestartGame();
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') {
     e.preventDefault();
@@ -77,7 +84,7 @@ window.addEventListener('keydown', (e) => {
     gameState !== GAME_STATE.PLAYING
   ) {
     e.preventDefault();
-    startOrRestartGame();
+    handleOverlayAction();
     return;
   }
   if (setKeyState(e.code, true) && e.code.startsWith('Arrow')) {
@@ -92,7 +99,7 @@ canvas.addEventListener('click', (e) => {
 
   if (gameState !== GAME_STATE.PLAYING) {
     if (ui.isButtonClicked(x, y)) {
-      startOrRestartGame();
+      handleOverlayAction();
     }
   } else if (ui.isRestartClicked(x, y)) {
     startOrRestartGame();

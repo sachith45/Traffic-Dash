@@ -72,7 +72,7 @@ class UI {
       title = 'VICTORY!';
       titleColor = '#4ade80';
       subtitle = `Level ${level} Complete • Score: ${Math.floor(score)}`;
-      buttonLabel = 'PLAY AGAIN';
+      buttonLabel = level < 2 ? 'NEXT LEVEL' : 'PLAY AGAIN';
       buttonColor = '#22c55e';
     } else if (state === 'lose') {
       title = 'GAME OVER';

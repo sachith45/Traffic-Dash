@@ -1,9 +1,11 @@
 class Obstacle {
-  constructor(lane, road, type, speed) {
+  constructor(lane, road, type, speed, moving = false) {
     this.lane = lane;
     this.road = road;
     this.type = type;
     this.speed = speed;
+    this.moving = moving;
+    this.vx = moving ? (Math.random() < 0.5 ? -90 : 90) : 0;
 
     if (type === 'barrier') {
       this.width = 64;
@@ -20,6 +22,19 @@ class Obstacle {
 
   update(dt) {
     this.y += this.speed * dt;
+    if (this.moving) {
+      this.x += this.vx * dt;
+      const minX = this.road.x + this.road.shoulderWidth;
+      const maxX =
+        this.road.x + this.road.width - this.road.shoulderWidth - this.width;
+      if (this.x <= minX) {
+        this.x = minX;
+        this.vx = Math.abs(this.vx);
+      } else if (this.x >= maxX) {
+        this.x = maxX;
+        this.vx = -Math.abs(this.vx);
+      }
+    }
   }
 
   isOffScreen(canvasHeight) {
@@ -89,6 +104,7 @@ class ObstacleManager {
     this.spawnMin = config.obstacleSpawnMin ?? 1.8;
     this.spawnMax = config.obstacleSpawnMax ?? 3.4;
     this.barrierChance = config.barrierChance ?? 0.45;
+    this.movingBarrierChance = config.movingBarrierChance ?? 0;
   }
 
   update(dt) {
@@ -118,7 +134,11 @@ class ObstacleManager {
     }
 
     const type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
-    this.obstacles.push(new Obstacle(lane, this.road, type, this.roadSpeed));
+    const moving =
+      type === 'barrier' && Math.random() < this.movingBarrierChance;
+    this.obstacles.push(
+      new Obstacle(lane, this.road, type, this.roadSpeed, moving)
+    );
   }
 
   draw(ctx) {
@@ -144,6 +164,19 @@ class Pickup {
 
   update(dt) {
     this.y += this.speed * dt;
+    if (this.moving) {
+      this.x += this.vx * dt;
+      const minX = this.road.x + this.road.shoulderWidth;
+      const maxX =
+        this.road.x + this.road.width - this.road.shoulderWidth - this.width;
+      if (this.x <= minX) {
+        this.x = minX;
+        this.vx = Math.abs(this.vx);
+      } else if (this.x >= maxX) {
+        this.x = maxX;
+        this.vx = -Math.abs(this.vx);
+      }
+    }
   }
 
   isOffScreen(canvasHeight) {

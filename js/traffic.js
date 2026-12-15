@@ -11,6 +11,10 @@ class TrafficCar {
     this.x = road.x + lane * laneWidth + (laneWidth - this.width) / 2;
     this.y = -this.height - (options.yOffset || 0);
     this.speed = options.speed || 180;
+    this.targetX = this.x;
+    this.canShift = Boolean(options.canShift);
+    this.hasShifted = false;
+    this.shiftSpeed = 140;
     this.color =
       options.color ||
       TRAFFIC_COLORS[Math.floor(Math.random() * TRAFFIC_COLORS.length)];
@@ -18,6 +22,15 @@ class TrafficCar {
 
   update(dt) {
     this.y += this.speed * dt;
+    if (this.x !== this.targetX) {
+      const diff = this.targetX - this.x;
+      const step = this.shiftSpeed * dt;
+      if (Math.abs(diff) <= step) {
+        this.x = this.targetX;
+      } else {
+        this.x += Math.sign(diff) * step;
+      }
+    }
   }
 
   isOffScreen(canvasHeight) {
@@ -80,6 +93,7 @@ class TrafficManager {
     this.spawnMax = config.trafficSpawnMax ?? 1.6;
     this.baseSpeed = config.trafficBaseSpeed ?? 140;
     this.speedVariance = config.trafficSpeedVariance ?? 110;
+    this.laneShiftChance = config.laneShiftChance ?? 0;
   }
 
   update(dt) {
@@ -92,10 +106,36 @@ class TrafficManager {
 
     for (const car of this.cars) {
       car.update(dt);
+      this.tryLaneShift(car);
     }
 
     this.resolveLaneSpacing();
     this.cars = this.cars.filter((car) => !car.isOffScreen(this.canvasHeight));
+  }
+
+  tryLaneShift(car) {
+    if (!car.canShift || car.hasShifted || car.y < 80 || car.y > 420) {
+      return;
+    }
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const nextLane = car.lane + dir;
+    if (nextLane < 0 || nextLane >= this.road.lanes) {
+      return;
+    }
+    const occupied = this.cars.some(
+      (other) =>
+        other !== car &&
+        other.lane === nextLane &&
+        Math.abs(other.y - car.y) < car.height + 30
+    );
+    if (occupied) {
+      return;
+    }
+    car.lane = nextLane;
+    car.hasShifted = true;
+    const laneWidth = this.road.width / this.road.lanes;
+    car.targetX =
+      this.road.x + nextLane * laneWidth + (laneWidth - car.width) / 2;
   }
 
   resolveLaneSpacing() {
@@ -136,7 +176,8 @@ class TrafficManager {
     const lane = openLanes[Math.floor(Math.random() * openLanes.length)];
     const baseSpeed = this.baseSpeed + lane * 15;
     const speed = baseSpeed + Math.random() * this.speedVariance;
-    this.cars.push(new TrafficCar(lane, this.road, { speed }));
+    const canShift = Math.random() < this.laneShiftChance;
+    this.cars.push(new TrafficCar(lane, this.road, { speed, canShift }));
   }
 
   draw(ctx) {
