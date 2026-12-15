@@ -6,9 +6,13 @@ const ROAD = {
   width: 400,
   lanes: 4,
   shoulderWidth: 8,
+  dashLength: 24,
+  dashGap: 20,
 };
 
 let lastTime = 0;
+let roadOffset = 0;
+const roadSpeed = 240;
 
 function drawRoad() {
   // Grass / off-road shoulders
@@ -28,7 +32,8 @@ function drawRoad() {
   const laneWidth = ROAD.width / ROAD.lanes;
   ctx.strokeStyle = '#d8dee9';
   ctx.lineWidth = 3;
-  ctx.setLineDash([24, 20]);
+  ctx.setLineDash([ROAD.dashLength, ROAD.dashGap]);
+  ctx.lineDashOffset = -roadOffset;
 
   for (let i = 1; i < ROAD.lanes; i++) {
     const laneX = ROAD.x + i * laneWidth;
@@ -39,10 +44,12 @@ function drawRoad() {
   }
 
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
 }
 
 function update(dt) {
-  // Game state updates will go here
+  const dashPattern = ROAD.dashLength + ROAD.dashGap;
+  roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
 }
 
 function render() {
