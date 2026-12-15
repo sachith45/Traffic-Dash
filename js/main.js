@@ -66,6 +66,11 @@ function setKeyState(code, isPressed) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyR') {
+    e.preventDefault();
+    startOrRestartGame();
+    return;
+  }
   if (
     (e.code === 'Space' || e.code === 'Enter') &&
     gameState !== GAME_STATE.PLAYING
@@ -80,13 +85,16 @@ window.addEventListener('keydown', (e) => {
 });
 
 canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+
   if (gameState !== GAME_STATE.PLAYING) {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
     if (ui.isButtonClicked(x, y)) {
       startOrRestartGame();
     }
+  } else if (ui.isRestartClicked(x, y)) {
+    startOrRestartGame();
   }
 });
 
@@ -96,6 +104,11 @@ function startOrRestartGame() {
   distance = 0;
   finishLineY = null;
   roadOffset = 0;
+
+  input.left = false;
+  input.right = false;
+  input.up = false;
+  input.down = false;
 
   player.x = ROAD.x + ROAD.width / 2 - player.width / 2;
   player.y = canvas.height - player.height - 30;

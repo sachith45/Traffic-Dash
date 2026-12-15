@@ -2,6 +2,7 @@ class UI {
   constructor(canvasWidth) {
     this.canvasWidth = canvasWidth;
     this.buttonBounds = null;
+    this.restartButtonBounds = null;
   }
 
   formatTime(seconds) {
@@ -31,9 +32,25 @@ class UI {
     ctx.fillStyle = timeRemaining <= 5 ? '#f87171' : '#f8fafc';
     ctx.fillText(
       `TIME: ${this.formatTime(Math.ceil(timeRemaining))}`,
-      this.canvasWidth - 16,
+      this.canvasWidth - 52,
       barHeight / 2
     );
+
+    // Compact HUD restart button
+    const rSize = 26;
+    const rX = this.canvasWidth - rSize - 12;
+    const rY = (barHeight - rSize) / 2;
+    this.restartButtonBounds = { x: rX, y: rY, width: rSize, height: rSize };
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(rX, rY, rSize, rSize, 5);
+    ctx.fill();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('↻', rX + rSize / 2, rY + rSize / 2 + 1);
   }
 
   drawOverlay(ctx, state, { score, level }) {
@@ -99,6 +116,14 @@ class UI {
       return false;
     }
     const { x: bx, y: by, width, height } = this.buttonBounds;
+    return x >= bx && x <= bx + width && y >= by && y <= by + height;
+  }
+
+  isRestartClicked(x, y) {
+    if (!this.restartButtonBounds) {
+      return false;
+    }
+    const { x: bx, y: by, width, height } = this.restartButtonBounds;
     return x >= bx && x <= bx + width && y >= by && y <= by + height;
   }
 }
