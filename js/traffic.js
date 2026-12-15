@@ -85,19 +85,48 @@ class TrafficManager {
       car.update(dt);
     }
 
+    this.resolveLaneSpacing();
     this.cars = this.cars.filter((car) => !car.isOffScreen(this.canvasHeight));
   }
 
+  resolveLaneSpacing() {
+    const minGap = 24;
+    for (let lane = 0; lane < this.road.lanes; lane++) {
+      const laneCars = this.cars
+        .filter((car) => car.lane === lane)
+        .sort((a, b) => b.y - a.y);
+
+      for (let i = 1; i < laneCars.length; i++) {
+        const ahead = laneCars[i - 1];
+        const behind = laneCars[i];
+        const maxAllowedY = ahead.y - behind.height - minGap;
+        if (behind.y > maxAllowedY) {
+          behind.y = maxAllowedY;
+          behind.speed = Math.min(behind.speed, ahead.speed);
+        }
+      }
+    }
+  }
+
   spawnCar() {
-    const lane = Math.floor(Math.random() * this.road.lanes);
-    const laneBlocked = this.cars.some(
-      (car) => car.lane === lane && car.y < 140
-    );
-    if (laneBlocked) {
+    const minSpawnY = 140;
+    const openLanes = [];
+    for (let lane = 0; lane < this.road.lanes; lane++) {
+      const blocked = this.cars.some(
+        (car) => car.lane === lane && car.y < minSpawnY
+      );
+      if (!blocked) {
+        openLanes.push(lane);
+      }
+    }
+
+    if (openLanes.length === 0) {
       return;
     }
 
-    const speed = 160 + Math.random() * 120;
+    const lane = openLanes[Math.floor(Math.random() * openLanes.length)];
+    const baseSpeed = 140 + lane * 20;
+    const speed = baseSpeed + Math.random() * 110;
     this.cars.push(new TrafficCar(lane, this.road, { speed }));
   }
 
