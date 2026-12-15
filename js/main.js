@@ -15,6 +15,7 @@ let roadOffset = 0;
 const roadSpeed = 240;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
+const traffic = new TrafficManager(ROAD, canvas.height);
 
 const input = {
   left: false,
@@ -100,11 +101,13 @@ function update(dt) {
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
   player.update(dt, input);
+  traffic.update(dt);
 }
 
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawRoad();
+  traffic.draw(ctx);
   player.draw(ctx);
 }
 
