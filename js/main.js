@@ -14,10 +14,12 @@ let lastTime = 0;
 let roadOffset = 0;
 const roadSpeed = 240;
 let isGameOver = false;
+let score = 0;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height);
 const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed);
+const pickups = new PickupManager(ROAD, canvas.height, roadSpeed);
 
 const input = {
   left: false,
@@ -130,18 +132,38 @@ function update(dt) {
 
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
+  score += roadSpeed * dt * 0.1;
+
   player.update(dt, input);
   traffic.update(dt);
   obstacles.update(dt);
+  pickups.update(dt);
+
+  score += pickups.collectCollisions(player, checkAABB);
   checkCollisions();
+}
+
+function drawScore() {
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+  ctx.beginPath();
+  ctx.roundRect(12, 12, 132, 34, 6);
+  ctx.fill();
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`SCORE: ${Math.floor(score)}`, 22, 29);
 }
 
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawRoad();
   obstacles.draw(ctx);
+  pickups.draw(ctx);
   traffic.draw(ctx);
   player.draw(ctx);
+  drawScore();
 }
 
 function gameLoop(timestamp) {

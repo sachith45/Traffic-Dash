@@ -119,3 +119,104 @@ class ObstacleManager {
     }
   }
 }
+
+class Pickup {
+  constructor(lane, road, speed) {
+    this.lane = lane;
+    this.road = road;
+    this.speed = speed;
+    this.width = 24;
+    this.height = 24;
+    this.points = 50;
+
+    const laneWidth = road.width / road.lanes;
+    this.x = road.x + lane * laneWidth + (laneWidth - this.width) / 2;
+    this.y = -this.height;
+  }
+
+  update(dt) {
+    this.y += this.speed * dt;
+  }
+
+  isOffScreen(canvasHeight) {
+    return this.y > canvasHeight + 20;
+  }
+
+  draw(ctx) {
+    const cx = this.x + this.width / 2;
+    const cy = this.y + this.height / 2;
+    const r = this.width / 2;
+
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ca8a04';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('$', cx, cy + 1);
+  }
+}
+
+class PickupManager {
+  constructor(road, canvasHeight, roadSpeed) {
+    this.road = road;
+    this.canvasHeight = canvasHeight;
+    this.roadSpeed = roadSpeed;
+    this.pickups = [];
+    this.spawnTimer = 1.5;
+  }
+
+  update(dt) {
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnPickup();
+      this.spawnTimer = 2.0 + Math.random() * 1.5;
+    }
+
+    for (const pickup of this.pickups) {
+      pickup.update(dt);
+    }
+
+    this.pickups = this.pickups.filter(
+      (pickup) => !pickup.isOffScreen(this.canvasHeight)
+    );
+  }
+
+  spawnPickup() {
+    const lane = Math.floor(Math.random() * this.road.lanes);
+    const blocked = this.pickups.some(
+      (pickup) => pickup.lane === lane && pickup.y < 120
+    );
+    if (blocked) {
+      return;
+    }
+
+    this.pickups.push(new Pickup(lane, this.road, this.roadSpeed));
+  }
+
+  collectCollisions(player, checkFn) {
+    let earned = 0;
+    this.pickups = this.pickups.filter((pickup) => {
+      if (checkFn(player, pickup)) {
+        earned += pickup.points;
+        return false;
+      }
+      return true;
+    });
+    return earned;
+  }
+
+  draw(ctx) {
+    for (const pickup of this.pickups) {
+      pickup.draw(ctx);
+    }
+  }
+}
