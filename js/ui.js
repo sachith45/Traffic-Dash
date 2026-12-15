@@ -69,10 +69,13 @@ class UI {
     let buttonColor = '#3b82f6';
 
     if (state === 'win') {
-      title = 'VICTORY!';
+      const isFinalLevel = level >= LEVELS.length;
+      title = isFinalLevel ? 'GAME COMPLETE!' : 'LEVEL COMPLETE!';
       titleColor = '#4ade80';
-      subtitle = `Level ${level} Complete • Score: ${Math.floor(score)}`;
-      buttonLabel = level < 2 ? 'NEXT LEVEL' : 'PLAY AGAIN';
+      subtitle = isFinalLevel
+        ? `All Levels Cleared! Final Score: ${Math.floor(score)}`
+        : `Level ${level} Complete • Score: ${Math.floor(score)}`;
+      buttonLabel = isFinalLevel ? 'PLAY AGAIN' : 'NEXT LEVEL';
       buttonColor = '#22c55e';
     } else if (state === 'lose') {
       title = 'GAME OVER';
