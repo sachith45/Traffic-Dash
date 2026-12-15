@@ -13,6 +13,7 @@ const ROAD = {
 let lastTime = 0;
 let roadOffset = 0;
 const roadSpeed = 240;
+let isGameOver = false;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height);
@@ -97,11 +98,34 @@ function drawRoad() {
   ctx.lineDashOffset = 0;
 }
 
+function checkAABB(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+function checkCollisions() {
+  for (const car of traffic.cars) {
+    if (checkAABB(player, car)) {
+      isGameOver = true;
+      return;
+    }
+  }
+}
+
 function update(dt) {
+  if (isGameOver) {
+    return;
+  }
+
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
   player.update(dt, input);
   traffic.update(dt);
+  checkCollisions();
 }
 
 function render() {
