@@ -17,7 +17,7 @@ let isGameOver = false;
 let isLevelComplete = false;
 let score = 0;
 let level = 1;
-let elapsedTime = 0;
+let timeRemaining = 30;
 let distance = 0;
 const levelDistance = 4000;
 const finishLineHeight = 28;
@@ -141,7 +141,11 @@ function update(dt) {
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
   const stepDistance = roadSpeed * dt;
-  elapsedTime += dt;
+  timeRemaining = Math.max(0, timeRemaining - dt);
+  if (timeRemaining <= 0) {
+    isGameOver = true;
+    return;
+  }
   distance += stepDistance;
   score += stepDistance * 0.1;
 
@@ -202,7 +206,7 @@ function render() {
   pickups.draw(ctx);
   traffic.draw(ctx);
   player.draw(ctx);
-  ui.drawHUD(ctx, { score, level, elapsedTime });
+  ui.drawHUD(ctx, { score, level, timeRemaining });
 }
 
 function gameLoop(timestamp) {

@@ -10,7 +10,7 @@ class UI {
     return `${mins}:${paddedSecs}`;
   }
 
-  drawHUD(ctx, { score, level, elapsedTime }) {
+  drawHUD(ctx, { score, level, timeRemaining }) {
     const barHeight = 40;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
@@ -27,6 +27,11 @@ class UI {
     ctx.fillText(`LEVEL ${level}`, this.canvasWidth / 2, barHeight / 2);
 
     ctx.textAlign = 'right';
-    ctx.fillText(`TIME: ${this.formatTime(elapsedTime)}`, this.canvasWidth - 16, barHeight / 2);
+    ctx.fillStyle = timeRemaining <= 5 ? '#f87171' : '#f8fafc';
+    ctx.fillText(
+      `TIME: ${this.formatTime(Math.ceil(timeRemaining))}`,
+      this.canvasWidth - 16,
+      barHeight / 2
+    );
   }
 }
