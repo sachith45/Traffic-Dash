@@ -14,6 +14,8 @@ let lastTime = 0;
 let roadOffset = 0;
 const roadSpeed = 240;
 
+const player = new Player(canvas.width, canvas.height, ROAD);
+
 function drawRoad() {
   // Grass / off-road shoulders
   ctx.fillStyle = '#1b2b22';
@@ -55,6 +57,7 @@ function update(dt) {
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawRoad();
+  player.draw(ctx);
 }
 
 function gameLoop(timestamp) {
