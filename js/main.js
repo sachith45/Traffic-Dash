@@ -19,19 +19,20 @@ const GAME_STATE = {
 
 let lastTime = 0;
 let roadOffset = 0;
-const roadSpeed = 240;
+let level = 1;
+let levelConfig = getLevelConfig(level);
+let roadSpeed = levelConfig.roadSpeed;
 let gameState = GAME_STATE.START;
 let score = 0;
-let level = 1;
-let timeRemaining = 30;
+let timeRemaining = levelConfig.timeLimit;
 let distance = 0;
-const levelDistance = 4000;
+let levelDistance = levelConfig.levelDistance;
 const finishLineHeight = 28;
 let finishLineY = null;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
-const traffic = new TrafficManager(ROAD, canvas.height);
-const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed);
+const traffic = new TrafficManager(ROAD, canvas.height, levelConfig);
+const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed, levelConfig);
 const pickups = new PickupManager(ROAD, canvas.height, roadSpeed);
 const ui = new UI(canvas.width);
 
@@ -99,8 +100,12 @@ canvas.addEventListener('click', (e) => {
 });
 
 function startOrRestartGame() {
+  levelConfig = getLevelConfig(level);
+  roadSpeed = levelConfig.roadSpeed;
+  levelDistance = levelConfig.levelDistance;
+
   score = 0;
-  timeRemaining = 30;
+  timeRemaining = levelConfig.timeLimit;
   distance = 0;
   finishLineY = null;
   roadOffset = 0;
@@ -117,10 +122,16 @@ function startOrRestartGame() {
 
   traffic.cars = [];
   traffic.spawnTimer = 0.6;
+  traffic.applyConfig(levelConfig);
+
   obstacles.obstacles = [];
   obstacles.spawnTimer = 1.8;
+  obstacles.roadSpeed = roadSpeed;
+  obstacles.applyConfig(levelConfig);
+
   pickups.pickups = [];
   pickups.spawnTimer = 1.5;
+  pickups.roadSpeed = roadSpeed;
 
   gameState = GAME_STATE.PLAYING;
 }

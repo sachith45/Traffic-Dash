@@ -67,18 +67,27 @@ class TrafficCar {
 }
 
 class TrafficManager {
-  constructor(road, canvasHeight) {
+  constructor(road, canvasHeight, config = {}) {
     this.road = road;
     this.canvasHeight = canvasHeight;
     this.cars = [];
     this.spawnTimer = 0.6;
+    this.applyConfig(config);
+  }
+
+  applyConfig(config) {
+    this.spawnMin = config.trafficSpawnMin ?? 0.8;
+    this.spawnMax = config.trafficSpawnMax ?? 1.6;
+    this.baseSpeed = config.trafficBaseSpeed ?? 140;
+    this.speedVariance = config.trafficSpeedVariance ?? 110;
   }
 
   update(dt) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnCar();
-      this.spawnTimer = 0.8 + Math.random() * 0.8;
+      this.spawnTimer =
+        this.spawnMin + Math.random() * (this.spawnMax - this.spawnMin);
     }
 
     for (const car of this.cars) {
@@ -125,8 +134,8 @@ class TrafficManager {
     }
 
     const lane = openLanes[Math.floor(Math.random() * openLanes.length)];
-    const baseSpeed = 140 + lane * 20;
-    const speed = baseSpeed + Math.random() * 110;
+    const baseSpeed = this.baseSpeed + lane * 15;
+    const speed = baseSpeed + Math.random() * this.speedVariance;
     this.cars.push(new TrafficCar(lane, this.road, { speed }));
   }
 

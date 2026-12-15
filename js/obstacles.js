@@ -76,19 +76,27 @@ class Obstacle {
 }
 
 class ObstacleManager {
-  constructor(road, canvasHeight, roadSpeed) {
+  constructor(road, canvasHeight, roadSpeed, config = {}) {
     this.road = road;
     this.canvasHeight = canvasHeight;
     this.roadSpeed = roadSpeed;
     this.obstacles = [];
     this.spawnTimer = 1.8;
+    this.applyConfig(config);
+  }
+
+  applyConfig(config) {
+    this.spawnMin = config.obstacleSpawnMin ?? 1.8;
+    this.spawnMax = config.obstacleSpawnMax ?? 3.4;
+    this.barrierChance = config.barrierChance ?? 0.45;
   }
 
   update(dt) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnObstacle();
-      this.spawnTimer = 1.8 + Math.random() * 1.6;
+      this.spawnTimer =
+        this.spawnMin + Math.random() * (this.spawnMax - this.spawnMin);
     }
 
     for (const obstacle of this.obstacles) {
@@ -109,7 +117,7 @@ class ObstacleManager {
       return;
     }
 
-    const type = Math.random() < 0.45 ? 'barrier' : 'cone';
+    const type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
     this.obstacles.push(new Obstacle(lane, this.road, type, this.roadSpeed));
   }
 
