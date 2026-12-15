@@ -16,6 +16,8 @@ const roadSpeed = 240;
 let isGameOver = false;
 let isLevelComplete = false;
 let score = 0;
+let level = 1;
+let elapsedTime = 0;
 let distance = 0;
 const levelDistance = 4000;
 const finishLineHeight = 28;
@@ -25,6 +27,7 @@ const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height);
 const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed);
 const pickups = new PickupManager(ROAD, canvas.height, roadSpeed);
+const ui = new UI(canvas.width);
 
 const input = {
   left: false,
@@ -138,6 +141,7 @@ function update(dt) {
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
   const stepDistance = roadSpeed * dt;
+  elapsedTime += dt;
   distance += stepDistance;
   score += stepDistance * 0.1;
 
@@ -171,19 +175,6 @@ function update(dt) {
   }
 }
 
-function drawScore() {
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-  ctx.beginPath();
-  ctx.roundRect(12, 12, 132, 34, 6);
-  ctx.fill();
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`SCORE: ${Math.floor(score)}`, 22, 29);
-}
-
 function drawFinishLine() {
   if (finishLineY === null) {
     return;
@@ -211,7 +202,7 @@ function render() {
   pickups.draw(ctx);
   traffic.draw(ctx);
   player.draw(ctx);
-  drawScore();
+  ui.drawHUD(ctx, { score, level, elapsedTime });
 }
 
 function gameLoop(timestamp) {
