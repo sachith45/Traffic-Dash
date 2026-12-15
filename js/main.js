@@ -79,9 +79,14 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-canvas.addEventListener('click', () => {
+canvas.addEventListener('click', (e) => {
   if (gameState !== GAME_STATE.PLAYING) {
-    startOrRestartGame();
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    if (ui.isButtonClicked(x, y)) {
+      startOrRestartGame();
+    }
   }
 });
 

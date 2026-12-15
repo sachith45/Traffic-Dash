@@ -1,6 +1,7 @@
 class UI {
   constructor(canvasWidth) {
     this.canvasWidth = canvasWidth;
+    this.buttonBounds = null;
   }
 
   formatTime(seconds) {
@@ -47,30 +48,57 @@ class UI {
     let title = 'TRAFFIC DASH';
     let titleColor = '#f8fafc';
     let subtitle = `Level ${level} — Dodge traffic & reach the finish!`;
-    let prompt = 'Press SPACE or ENTER to Start';
+    let buttonLabel = 'START GAME';
+    let buttonColor = '#3b82f6';
 
     if (state === 'win') {
-      title = 'LEVEL COMPLETE!';
+      title = 'VICTORY!';
       titleColor = '#4ade80';
-      subtitle = `Final Score: ${Math.floor(score)}`;
-      prompt = 'Press SPACE or ENTER to Play Again';
+      subtitle = `Level ${level} Complete • Score: ${Math.floor(score)}`;
+      buttonLabel = 'PLAY AGAIN';
+      buttonColor = '#22c55e';
     } else if (state === 'lose') {
       title = 'GAME OVER';
       titleColor = '#f87171';
       subtitle = `Final Score: ${Math.floor(score)}`;
-      prompt = 'Press SPACE or ENTER to Retry';
+      buttonLabel = 'TRY AGAIN';
+      buttonColor = '#ef4444';
     }
 
     ctx.fillStyle = titleColor;
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(title, width / 2, height / 2 - 44);
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText(title, width / 2, height / 2 - 60);
 
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px sans-serif';
-    ctx.fillText(subtitle, width / 2, height / 2 + 4);
+    ctx.fillText(subtitle, width / 2, height / 2 - 14);
 
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 15px sans-serif';
-    ctx.fillText(prompt, width / 2, height / 2 + 52);
+    // Action button
+    const btnW = 180;
+    const btnH = 44;
+    const btnX = width / 2 - btnW / 2;
+    const btnY = height / 2 + 24;
+    this.buttonBounds = { x: btnX, y: btnY, width: btnW, height: btnH };
+
+    ctx.fillStyle = buttonColor;
+    ctx.beginPath();
+    ctx.roundRect(btnX, btnY, btnW, btnH, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(buttonLabel, width / 2, btnY + btnH / 2 + 1);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('or press SPACE / ENTER', width / 2, btnY + btnH + 24);
+  }
+
+  isButtonClicked(x, y) {
+    if (!this.buttonBounds) {
+      return false;
+    }
+    const { x: bx, y: by, width, height } = this.buttonBounds;
+    return x >= bx && x <= bx + width && y >= by && y <= by + height;
   }
 }
