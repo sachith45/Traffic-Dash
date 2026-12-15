@@ -16,6 +16,53 @@ const roadSpeed = 240;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
 
+const input = {
+  left: false,
+  right: false,
+  up: false,
+  down: false,
+};
+
+function setKeyState(code, isPressed) {
+  switch (code) {
+    case 'ArrowLeft':
+    case 'KeyA':
+      input.left = isPressed;
+      return true;
+    case 'ArrowRight':
+    case 'KeyD':
+      input.right = isPressed;
+      return true;
+    case 'ArrowUp':
+    case 'KeyW':
+      input.up = isPressed;
+      return true;
+    case 'ArrowDown':
+    case 'KeyS':
+      input.down = isPressed;
+      return true;
+    default:
+      return false;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (setKeyState(e.code, true) && e.code.startsWith('Arrow')) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  setKeyState(e.code, false);
+});
+
+window.addEventListener('blur', () => {
+  input.left = false;
+  input.right = false;
+  input.up = false;
+  input.down = false;
+});
+
 function drawRoad() {
   // Grass / off-road shoulders
   ctx.fillStyle = '#1b2b22';
@@ -52,6 +99,7 @@ function drawRoad() {
 function update(dt) {
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
+  player.update(dt, input);
 }
 
 function render() {

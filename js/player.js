@@ -2,9 +2,61 @@ class Player {
   constructor(canvasWidth, canvasHeight, road) {
     this.width = 44;
     this.height = 80;
+    this.canvasWidth = canvasWidth;
+    this.canvasHeight = canvasHeight;
     this.road = road;
     this.x = road.x + road.width / 2 - this.width / 2;
     this.y = canvasHeight - this.height - 30;
+
+    this.vx = 0;
+    this.vy = 0;
+    this.maxSpeedX = 320;
+    this.maxSpeedY = 260;
+    this.accel = 1800;
+    this.friction = 1400;
+  }
+
+  update(dt, input) {
+    const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+
+    this.vx = this._applyAxisVelocity(this.vx, dx, this.maxSpeedX, dt);
+    this.vy = this._applyAxisVelocity(this.vy, dy, this.maxSpeedY, dt);
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    const minX = this.road.x + this.road.shoulderWidth;
+    const maxX = this.road.x + this.road.width - this.road.shoulderWidth - this.width;
+    if (this.x < minX) {
+      this.x = minX;
+      this.vx = 0;
+    } else if (this.x > maxX) {
+      this.x = maxX;
+      this.vx = 0;
+    }
+
+    const minY = 10;
+    const maxY = this.canvasHeight - this.height - 10;
+    if (this.y < minY) {
+      this.y = minY;
+      this.vy = 0;
+    } else if (this.y > maxY) {
+      this.y = maxY;
+      this.vy = 0;
+    }
+  }
+
+  _applyAxisVelocity(vel, dir, maxSpeed, dt) {
+    if (dir !== 0) {
+      vel += dir * this.accel * dt;
+      return Math.max(-maxSpeed, Math.min(maxSpeed, vel));
+    }
+    const decel = this.friction * dt;
+    if (Math.abs(vel) <= decel) {
+      return 0;
+    }
+    return vel - Math.sign(vel) * decel;
   }
 
   draw(ctx) {
