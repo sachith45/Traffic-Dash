@@ -10,11 +10,17 @@ const ROAD = {
   dashGap: 20,
 };
 
+const GAME_STATE = {
+  START: 'start',
+  PLAYING: 'playing',
+  WIN: 'win',
+  LOSE: 'lose',
+};
+
 let lastTime = 0;
 let roadOffset = 0;
 const roadSpeed = 240;
-let isGameOver = false;
-let isLevelComplete = false;
+let gameState = GAME_STATE.START;
 let score = 0;
 let level = 1;
 let timeRemaining = 30;
@@ -60,10 +66,46 @@ function setKeyState(code, isPressed) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (
+    (e.code === 'Space' || e.code === 'Enter') &&
+    gameState !== GAME_STATE.PLAYING
+  ) {
+    e.preventDefault();
+    startOrRestartGame();
+    return;
+  }
   if (setKeyState(e.code, true) && e.code.startsWith('Arrow')) {
     e.preventDefault();
   }
 });
+
+canvas.addEventListener('click', () => {
+  if (gameState !== GAME_STATE.PLAYING) {
+    startOrRestartGame();
+  }
+});
+
+function startOrRestartGame() {
+  score = 0;
+  timeRemaining = 30;
+  distance = 0;
+  finishLineY = null;
+  roadOffset = 0;
+
+  player.x = ROAD.x + ROAD.width / 2 - player.width / 2;
+  player.y = canvas.height - player.height - 30;
+  player.vx = 0;
+  player.vy = 0;
+
+  traffic.cars = [];
+  traffic.spawnTimer = 0.6;
+  obstacles.obstacles = [];
+  obstacles.spawnTimer = 1.8;
+  pickups.pickups = [];
+  pickups.spawnTimer = 1.5;
+
+  gameState = GAME_STATE.PLAYING;
+}
 
 window.addEventListener('keyup', (e) => {
   setKeyState(e.code, false);
@@ -121,20 +163,20 @@ function checkAABB(a, b) {
 function checkCollisions() {
   for (const car of traffic.cars) {
     if (checkAABB(player, car)) {
-      isGameOver = true;
+      gameState = GAME_STATE.LOSE;
       return;
     }
   }
   for (const obstacle of obstacles.obstacles) {
     if (checkAABB(player, obstacle)) {
-      isGameOver = true;
+      gameState = GAME_STATE.LOSE;
       return;
     }
   }
 }
 
 function update(dt) {
-  if (isGameOver || isLevelComplete) {
+  if (gameState !== GAME_STATE.PLAYING) {
     return;
   }
 
@@ -143,7 +185,7 @@ function update(dt) {
   const stepDistance = roadSpeed * dt;
   timeRemaining = Math.max(0, timeRemaining - dt);
   if (timeRemaining <= 0) {
-    isGameOver = true;
+    gameState = GAME_STATE.LOSE;
     return;
   }
   distance += stepDistance;
@@ -166,7 +208,7 @@ function update(dt) {
   checkCollisions();
 
   if (
-    !isGameOver &&
+    gameState === GAME_STATE.PLAYING &&
     finishLineY !== null &&
     checkAABB(player, {
       x: ROAD.x,
@@ -175,7 +217,7 @@ function update(dt) {
       height: finishLineHeight,
     })
   ) {
-    isLevelComplete = true;
+    gameState = GAME_STATE.WIN;
   }
 }
 
@@ -207,6 +249,9 @@ function render() {
   traffic.draw(ctx);
   player.draw(ctx);
   ui.drawHUD(ctx, { score, level, timeRemaining });
+  if (gameState !== GAME_STATE.PLAYING) {
+    ui.drawOverlay(ctx, gameState, { score, level });
+  }
 }
 
 function gameLoop(timestamp) {
