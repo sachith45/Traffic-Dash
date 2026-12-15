@@ -14,7 +14,12 @@ let lastTime = 0;
 let roadOffset = 0;
 const roadSpeed = 240;
 let isGameOver = false;
+let isLevelComplete = false;
 let score = 0;
+let distance = 0;
+const levelDistance = 4000;
+const finishLineHeight = 28;
+let finishLineY = null;
 
 const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height);
@@ -126,13 +131,23 @@ function checkCollisions() {
 }
 
 function update(dt) {
-  if (isGameOver) {
+  if (isGameOver || isLevelComplete) {
     return;
   }
 
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
   roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
-  score += roadSpeed * dt * 0.1;
+  const stepDistance = roadSpeed * dt;
+  distance += stepDistance;
+  score += stepDistance * 0.1;
+
+  if (finishLineY === null && distance >= levelDistance) {
+    finishLineY = -finishLineHeight;
+  }
+
+  if (finishLineY !== null) {
+    finishLineY += stepDistance;
+  }
 
   player.update(dt, input);
   traffic.update(dt);
@@ -141,6 +156,19 @@ function update(dt) {
 
   score += pickups.collectCollisions(player, checkAABB);
   checkCollisions();
+
+  if (
+    !isGameOver &&
+    finishLineY !== null &&
+    checkAABB(player, {
+      x: ROAD.x,
+      y: finishLineY,
+      width: ROAD.width,
+      height: finishLineHeight,
+    })
+  ) {
+    isLevelComplete = true;
+  }
 }
 
 function drawScore() {
@@ -156,9 +184,29 @@ function drawScore() {
   ctx.fillText(`SCORE: ${Math.floor(score)}`, 22, 29);
 }
 
+function drawFinishLine() {
+  if (finishLineY === null) {
+    return;
+  }
+
+  const squareSize = 14;
+  const rows = 2;
+  const cols = Math.ceil(ROAD.width / squareSize);
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      ctx.fillStyle = (row + col) % 2 === 0 ? '#f8fafc' : '#0f172a';
+      const x = ROAD.x + col * squareSize;
+      const w = Math.min(squareSize, ROAD.x + ROAD.width - x);
+      ctx.fillRect(x, finishLineY + row * squareSize, w, squareSize);
+    }
+  }
+}
+
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawRoad();
+  drawFinishLine();
   obstacles.draw(ctx);
   pickups.draw(ctx);
   traffic.draw(ctx);
