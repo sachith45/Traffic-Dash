@@ -26,6 +26,10 @@ class Player {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
+    this.clampToRoad();
+  }
+
+  clampToRoad() {
     const minX = this.road.x + this.road.shoulderWidth;
     const maxX = this.road.x + this.road.width - this.road.shoulderWidth - this.width;
     if (this.x < minX) {
