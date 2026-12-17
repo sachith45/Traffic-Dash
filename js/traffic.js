@@ -14,6 +14,7 @@ class TrafficCar {
     this.targetX = this.x;
     this.canShift = Boolean(options.canShift);
     this.hasShifted = false;
+    this.pendingShift = null;
     this.shiftSpeed = 140;
     this.color =
       options.color ||
@@ -76,6 +77,14 @@ class TrafficCar {
     ctx.fillStyle = '#991b1b';
     ctx.fillRect(x + 6, y + 2, 8, 4);
     ctx.fillRect(x + width - 14, y + 2, 8, 4);
+
+    // Lane-change indicator blink
+    if (this.pendingShift && Math.floor(this.pendingShift.timer * 12) % 2 === 0) {
+      ctx.fillStyle = '#facc15';
+      const indX = this.pendingShift.dir < 0 ? x - 2 : x + width - 4;
+      ctx.fillRect(indX, y + 4, 6, 8);
+      ctx.fillRect(indX, y + height - 12, 6, 8);
+    }
   }
 }
 
@@ -106,6 +115,7 @@ class TrafficManager {
 
     for (const car of this.cars) {
       car.update(dt);
+      this.updatePendingShift(car, dt);
       this.tryLaneShift(car);
     }
 
@@ -113,8 +123,30 @@ class TrafficManager {
     this.cars = this.cars.filter((car) => !car.isOffScreen(this.canvasHeight));
   }
 
+  updatePendingShift(car, dt) {
+    if (!car.pendingShift) {
+      return;
+    }
+    car.pendingShift.timer -= dt;
+    if (car.pendingShift.timer <= 0) {
+      const { nextLane } = car.pendingShift;
+      car.pendingShift = null;
+      car.lane = nextLane;
+      car.hasShifted = true;
+      const laneWidth = this.road.width / this.road.lanes;
+      car.targetX =
+        this.road.x + nextLane * laneWidth + (laneWidth - car.width) / 2;
+    }
+  }
+
   tryLaneShift(car) {
-    if (!car.canShift || car.hasShifted || car.y < 80 || car.y > 420) {
+    if (
+      !car.canShift ||
+      car.hasShifted ||
+      car.pendingShift ||
+      car.y < 80 ||
+      car.y > 420
+    ) {
       return;
     }
     const dir = Math.random() < 0.5 ? -1 : 1;
@@ -131,11 +163,7 @@ class TrafficManager {
     if (occupied) {
       return;
     }
-    car.lane = nextLane;
-    car.hasShifted = true;
-    const laneWidth = this.road.width / this.road.lanes;
-    car.targetX =
-      this.road.x + nextLane * laneWidth + (laneWidth - car.width) / 2;
+    car.pendingShift = { nextLane, dir, timer: 0.45 };
   }
 
   resolveLaneSpacing() {

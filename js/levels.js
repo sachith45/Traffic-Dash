@@ -59,6 +59,27 @@ const LEVELS = [
       sky: '#05070b',
     },
   },
+  {
+    id: 4,
+    name: 'Highway Rush',
+    roadSpeed: 360,
+    timeLimit: 26,
+    levelDistance: 6800,
+    road: { x: 20, width: 440, lanes: 5 },
+    trafficDensity: { min: 0.35, max: 0.7 },
+    trafficSpeedMin: 260,
+    trafficSpeedMax: 420,
+    obstacleDensity: { min: 1.0, max: 1.8, barrierChance: 0.7 },
+    movingBarriers: true,
+    laneShift: true,
+    bonusFrequency: { min: 1.6, max: 3.0 },
+    boostFrequency: { min: 4.5, max: 7.5 },
+    theme: {
+      road: '#232834',
+      grass: '#182620',
+      sky: '#0d1017',
+    },
+  },
 ];
 
 function getLevelConfig(levelId) {

@@ -149,13 +149,15 @@ class ObstacleManager {
 }
 
 class Pickup {
-  constructor(lane, road, speed) {
+  constructor(lane, road, speed, type = 'coin') {
     this.lane = lane;
     this.road = road;
     this.speed = speed;
+    this.type = type;
     this.width = 24;
     this.height = 24;
-    this.points = 50;
+    this.points = type === 'boost' ? 75 : 50;
+    this.boostDuration = type === 'boost' ? 3.5 : 0;
 
     const laneWidth = road.width / road.lanes;
     this.x = road.x + lane * laneWidth + (laneWidth - this.width) / 2;
@@ -188,21 +190,21 @@ class Pickup {
     const cy = this.y + this.height / 2;
     const r = this.width / 2;
 
-    ctx.fillStyle = '#eab308';
+    ctx.fillStyle = this.type === 'boost' ? '#0284c7' : '#eab308';
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = this.type === 'boost' ? '#7dd3fc' : '#fef08a';
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#ca8a04';
+    ctx.fillStyle = this.type === 'boost' ? '#0c4a6e' : '#ca8a04';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('$', cx, cy + 1);
+    ctx.fillText(this.type === 'boost' ? '⚡' : '$', cx, cy + 1);
   }
 }
 
@@ -219,14 +221,26 @@ class PickupManager {
   applyConfig(config) {
     this.spawnMin = config.bonusFrequency?.min ?? 2.0;
     this.spawnMax = config.bonusFrequency?.max ?? 3.5;
+    this.boostMin = config.boostFrequency?.min ?? null;
+    this.boostMax = config.boostFrequency?.max ?? null;
+    this.boostTimer = this.boostMin ?? 0;
   }
 
   update(dt) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
-      this.spawnPickup();
+      this.spawnPickup('coin');
       this.spawnTimer =
         this.spawnMin + Math.random() * (this.spawnMax - this.spawnMin);
+    }
+
+    if (this.boostMin !== null && this.boostMax !== null) {
+      this.boostTimer -= dt;
+      if (this.boostTimer <= 0) {
+        this.spawnPickup('boost');
+        this.boostTimer =
+          this.boostMin + Math.random() * (this.boostMax - this.boostMin);
+      }
     }
 
     for (const pickup of this.pickups) {
@@ -238,7 +252,7 @@ class PickupManager {
     );
   }
 
-  spawnPickup() {
+  spawnPickup(type = 'coin') {
     const lane = Math.floor(Math.random() * this.road.lanes);
     const blocked = this.pickups.some(
       (pickup) => pickup.lane === lane && pickup.y < 120
@@ -247,19 +261,21 @@ class PickupManager {
       return;
     }
 
-    this.pickups.push(new Pickup(lane, this.road, this.roadSpeed));
+    this.pickups.push(new Pickup(lane, this.road, this.roadSpeed, type));
   }
 
   collectCollisions(player, checkFn) {
     let earned = 0;
+    let boostDuration = 0;
     this.pickups = this.pickups.filter((pickup) => {
       if (checkFn(player, pickup)) {
         earned += pickup.points;
+        boostDuration = Math.max(boostDuration, pickup.boostDuration);
         return false;
       }
       return true;
     });
-    return earned;
+    return { earned, boostDuration };
   }
 
   draw(ctx) {

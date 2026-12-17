@@ -32,6 +32,7 @@ const finishLineHeight = 28;
 let finishLineY = null;
 let shakeTimer = 0;
 let flashAlpha = 0;
+let boostTimer = 0;
 
 let audioCtx = null;
 
@@ -195,9 +196,16 @@ canvas.addEventListener('touchend', () => {
   input.right = false;
 });
 
+function applyRoadConfig(config) {
+  ROAD.x = config.road?.x ?? 40;
+  ROAD.width = config.road?.width ?? 400;
+  ROAD.lanes = config.road?.lanes ?? 4;
+}
+
 function startOrRestartGame() {
   levelConfig = LEVELS[currentLevelIndex];
   level = levelConfig.id;
+  applyRoadConfig(levelConfig);
   roadSpeed = levelConfig.roadSpeed;
   levelDistance = levelConfig.levelDistance;
 
@@ -206,6 +214,7 @@ function startOrRestartGame() {
   distance = 0;
   finishLineY = null;
   roadOffset = 0;
+  boostTimer = 0;
 
   input.left = false;
   input.right = false;
@@ -315,16 +324,22 @@ function update(dt) {
     return;
   }
 
+  if (boostTimer > 0) {
+    boostTimer = Math.max(0, boostTimer - dt);
+  }
+  const activeSpeed = boostTimer > 0 ? roadSpeed * 1.35 : roadSpeed;
+  const scoreMultiplier = boostTimer > 0 ? 2 : 1;
+
   const dashPattern = ROAD.dashLength + ROAD.dashGap;
-  roadOffset = (roadOffset + roadSpeed * dt) % dashPattern;
-  const stepDistance = roadSpeed * dt;
+  roadOffset = (roadOffset + activeSpeed * dt) % dashPattern;
+  const stepDistance = activeSpeed * dt;
   timeRemaining = Math.max(0, timeRemaining - dt);
   if (timeRemaining <= 0) {
     gameState = GAME_STATE.LOSE;
     return;
   }
   distance += stepDistance;
-  score += stepDistance * 0.1;
+  score += stepDistance * 0.1 * scoreMultiplier;
 
   if (finishLineY === null && distance >= levelDistance) {
     finishLineY = -finishLineHeight;
@@ -350,10 +365,13 @@ function update(dt) {
     }
   }
 
-  const earned = pickups.collectCollisions(player, checkAABB);
+  const { earned, boostDuration } = pickups.collectCollisions(player, checkAABB);
   if (earned > 0) {
-    score += earned;
+    score += earned * scoreMultiplier;
     playPickupSound();
+  }
+  if (boostDuration > 0) {
+    boostTimer = boostDuration;
   }
   checkCollisions();
 
