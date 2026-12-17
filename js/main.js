@@ -19,8 +19,9 @@ const GAME_STATE = {
 
 let lastTime = 0;
 let roadOffset = 0;
-let level = 1;
-let levelConfig = getLevelConfig(level);
+let currentLevelIndex = 0;
+let levelConfig = LEVELS[currentLevelIndex];
+let level = levelConfig.id;
 let roadSpeed = levelConfig.roadSpeed;
 let gameState = GAME_STATE.START;
 let score = 0;
@@ -76,7 +77,7 @@ function playWinSound() {
 const player = new Player(canvas.width, canvas.height, ROAD);
 const traffic = new TrafficManager(ROAD, canvas.height, levelConfig);
 const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed, levelConfig);
-const pickups = new PickupManager(ROAD, canvas.height, roadSpeed);
+const pickups = new PickupManager(ROAD, canvas.height, roadSpeed, levelConfig);
 const ui = new UI(canvas.width);
 
 const input = {
@@ -112,8 +113,10 @@ function setKeyState(code, isPressed) {
 function handleOverlayAction() {
   ensureAudio();
   if (gameState === GAME_STATE.WIN) {
-    level = level < LEVELS.length ? level + 1 : 1;
+    currentLevelIndex = (currentLevelIndex + 1) % LEVELS.length;
   }
+  levelConfig = LEVELS[currentLevelIndex];
+  level = levelConfig.id;
   startOrRestartGame();
 }
 
@@ -185,7 +188,8 @@ canvas.addEventListener('touchend', () => {
 });
 
 function startOrRestartGame() {
-  levelConfig = getLevelConfig(level);
+  levelConfig = LEVELS[currentLevelIndex];
+  level = levelConfig.id;
   roadSpeed = levelConfig.roadSpeed;
   levelDistance = levelConfig.levelDistance;
 
@@ -217,6 +221,7 @@ function startOrRestartGame() {
   pickups.pickups = [];
   pickups.spawnTimer = 1.5;
   pickups.roadSpeed = roadSpeed;
+  pickups.applyConfig(levelConfig);
 
   gameState = GAME_STATE.PLAYING;
 }
@@ -234,11 +239,11 @@ window.addEventListener('blur', () => {
 
 function drawRoad() {
   // Grass / off-road shoulders
-  ctx.fillStyle = '#1b2b22';
+  ctx.fillStyle = levelConfig.theme.grass;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Asphalt road surface
-  ctx.fillStyle = '#262a33';
+  ctx.fillStyle = levelConfig.theme.road;
   ctx.fillRect(ROAD.x, 0, ROAD.width, canvas.height);
 
   // Road edges (solid lines)

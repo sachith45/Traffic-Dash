@@ -89,11 +89,11 @@ class TrafficManager {
   }
 
   applyConfig(config) {
-    this.spawnMin = config.trafficSpawnMin ?? 0.8;
-    this.spawnMax = config.trafficSpawnMax ?? 1.6;
-    this.baseSpeed = config.trafficBaseSpeed ?? 140;
-    this.speedVariance = config.trafficSpeedVariance ?? 110;
-    this.laneShiftChance = config.laneShiftChance ?? 0;
+    this.spawnMin = config.trafficDensity?.min ?? 0.8;
+    this.spawnMax = config.trafficDensity?.max ?? 1.6;
+    this.speedMin = config.trafficSpeedMin ?? 140;
+    this.speedMax = config.trafficSpeedMax ?? 250;
+    this.laneShiftChance = config.laneShift ? 0.35 : 0;
   }
 
   update(dt) {
@@ -174,8 +174,8 @@ class TrafficManager {
     }
 
     const lane = openLanes[Math.floor(Math.random() * openLanes.length)];
-    const baseSpeed = this.baseSpeed + lane * 15;
-    const speed = baseSpeed + Math.random() * this.speedVariance;
+    const baseSpeed = this.speedMin + lane * 15;
+    const speed = baseSpeed + Math.random() * (this.speedMax - this.speedMin);
     const canShift = Math.random() < this.laneShiftChance;
     this.cars.push(new TrafficCar(lane, this.road, { speed, canShift }));
   }

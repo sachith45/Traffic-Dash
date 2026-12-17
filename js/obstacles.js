@@ -101,10 +101,10 @@ class ObstacleManager {
   }
 
   applyConfig(config) {
-    this.spawnMin = config.obstacleSpawnMin ?? 1.8;
-    this.spawnMax = config.obstacleSpawnMax ?? 3.4;
-    this.barrierChance = config.barrierChance ?? 0.45;
-    this.movingBarrierChance = config.movingBarrierChance ?? 0;
+    this.spawnMin = config.obstacleDensity?.min ?? 1.8;
+    this.spawnMax = config.obstacleDensity?.max ?? 3.4;
+    this.barrierChance = config.obstacleDensity?.barrierChance ?? 0.45;
+    this.movingBarrierChance = config.movingBarriers ? 0.5 : 0;
   }
 
   update(dt) {
@@ -207,19 +207,26 @@ class Pickup {
 }
 
 class PickupManager {
-  constructor(road, canvasHeight, roadSpeed) {
+  constructor(road, canvasHeight, roadSpeed, config = {}) {
     this.road = road;
     this.canvasHeight = canvasHeight;
     this.roadSpeed = roadSpeed;
     this.pickups = [];
     this.spawnTimer = 1.5;
+    this.applyConfig(config);
+  }
+
+  applyConfig(config) {
+    this.spawnMin = config.bonusFrequency?.min ?? 2.0;
+    this.spawnMax = config.bonusFrequency?.max ?? 3.5;
   }
 
   update(dt) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnPickup();
-      this.spawnTimer = 2.0 + Math.random() * 1.5;
+      this.spawnTimer =
+        this.spawnMin + Math.random() * (this.spawnMax - this.spawnMin);
     }
 
     for (const pickup of this.pickups) {
