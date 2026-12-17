@@ -218,4 +218,26 @@ class UI {
     const { x: bx, y: by, width, height } = this.restartButtonBounds;
     return x >= bx && x <= bx + width && y >= by && y <= by + height;
   }
+
+  drawLevelBanner(ctx, level, name, timer) {
+    if (timer <= 0) {
+      return;
+    }
+    const alpha = Math.min(1, timer / 0.6);
+    const { width } = ctx.canvas;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - 150, 56, 300, 42, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`Level ${level}: ${name}`, width / 2, 77);
+    ctx.restore();
+  }
 }

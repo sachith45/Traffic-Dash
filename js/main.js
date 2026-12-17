@@ -47,6 +47,7 @@ let progress = loadProgress();
 let totalScore = 0;
 let collisionCount = 0;
 let lastWinStars = 0;
+let introBannerTimer = 0;
 
 let lastTime = 0;
 let roadOffset = 0;
@@ -247,6 +248,9 @@ function applyRoadConfig(config) {
   ROAD.x = config.road?.x ?? 40;
   ROAD.width = config.road?.width ?? 400;
   ROAD.lanes = config.road?.lanes ?? 4;
+  if (config.theme?.sky) {
+    document.body.style.backgroundColor = config.theme.sky;
+  }
 }
 
 function startOrRestartGame() {
@@ -264,6 +268,7 @@ function startOrRestartGame() {
   boostTimer = 0;
   collisionCount = 0;
   lastWinStars = 0;
+  introBannerTimer = 2.0;
 
   input.left = false;
   input.right = false;
@@ -379,6 +384,9 @@ function update(dt) {
     return;
   }
 
+  if (introBannerTimer > 0) {
+    introBannerTimer = Math.max(0, introBannerTimer - dt);
+  }
   if (boostTimer > 0) {
     boostTimer = Math.max(0, boostTimer - dt);
   }
@@ -559,6 +567,9 @@ function render() {
     totalLevels: LEVELS.length,
     isFinalLevel: Boolean(levelConfig.isFinalLevel),
   });
+  if (gameState === GAME_STATE.PLAYING) {
+    ui.drawLevelBanner(ctx, level, levelConfig.name, introBannerTimer);
+  }
   if (gameState !== GAME_STATE.PLAYING) {
     ui.drawOverlay(ctx, gameState, {
       score,
