@@ -3,6 +3,7 @@ class UI {
     this.canvasWidth = canvasWidth;
     this.buttonBounds = null;
     this.restartButtonBounds = null;
+    this.levelButtons = [];
   }
 
   formatTime(seconds) {
@@ -12,7 +13,7 @@ class UI {
     return `${mins}:${paddedSecs}`;
   }
 
-  drawHUD(ctx, { score, level, timeRemaining, isFinalLevel = false }) {
+  drawHUD(ctx, { score, level, timeRemaining, totalLevels = LEVELS.length, isFinalLevel = false }) {
     const barHeight = 40;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
@@ -28,7 +29,7 @@ class UI {
     ctx.textAlign = 'center';
     ctx.fillStyle = isFinalLevel ? '#facc15' : '#f8fafc';
     ctx.fillText(
-      isFinalLevel ? 'FINAL LEVEL' : `LEVEL ${level}`,
+      `LEVEL ${level} of ${totalLevels}`,
       this.canvasWidth / 2,
       barHeight / 2
     );
@@ -58,18 +59,23 @@ class UI {
     ctx.fillText('↻', rX + rSize / 2, rY + rSize / 2 + 1);
   }
 
-  drawOverlay(ctx, state, { score, level }) {
+  drawOverlay(
+    ctx,
+    state,
+    { score, level, totalScore = 0, unlockedLevel = 1, highScores = {} }
+  ) {
     const { width, height } = ctx.canvas;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     ctx.fillRect(0, 0, width, height);
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    this.levelButtons = [];
 
     let title = 'TRAFFIC DASH';
     let titleColor = '#f8fafc';
-    let subtitle = `Level ${level} — Dodge traffic & reach the finish!`;
+    let subtitle = `Select a level or press Start`;
     let buttonLabel = 'START GAME';
     let buttonColor = '#3b82f6';
 
@@ -78,7 +84,7 @@ class UI {
       title = isFinalLevel ? 'GAME COMPLETE!' : 'LEVEL COMPLETE!';
       titleColor = '#4ade80';
       subtitle = isFinalLevel
-        ? `All Levels Cleared! Final Score: ${Math.floor(score)}`
+        ? `All Levels Cleared! Total Score: ${Math.floor(totalScore)}`
         : `Level ${level} Complete • Score: ${Math.floor(score)}`;
       buttonLabel = isFinalLevel ? 'PLAY AGAIN' : 'NEXT LEVEL';
       buttonColor = '#22c55e';
@@ -90,19 +96,74 @@ class UI {
       buttonColor = '#ef4444';
     }
 
+    const titleY = state === 'start' ? height / 2 - 150 : height / 2 - 60;
+    const subtitleY = state === 'start' ? height / 2 - 110 : height / 2 - 14;
+
     ctx.fillStyle = titleColor;
     ctx.font = 'bold 36px sans-serif';
-    ctx.fillText(title, width / 2, height / 2 - 60);
+    ctx.fillText(title, width / 2, titleY);
 
     ctx.fillStyle = '#e2e8f0';
-    ctx.font = '16px sans-serif';
-    ctx.fillText(subtitle, width / 2, height / 2 - 14);
+    ctx.font = '15px sans-serif';
+    ctx.fillText(subtitle, width / 2, subtitleY);
+
+    if (state === 'start') {
+      const btnW = 300;
+      const btnH = 38;
+      const startY = height / 2 - 80;
+      const gap = 8;
+
+      for (let i = 0; i < LEVELS.length; i++) {
+        const lvl = LEVELS[i];
+        const unlocked = lvl.id <= unlockedLevel;
+        const bx = width / 2 - btnW / 2;
+        const by = startY + i * (btnH + gap);
+        const best = highScores[lvl.id] || 0;
+
+        this.levelButtons.push({
+          id: lvl.id,
+          unlocked,
+          x: bx,
+          y: by,
+          width: btnW,
+          height: btnH,
+        });
+
+        ctx.fillStyle = unlocked
+          ? lvl.id === level
+            ? 'rgba(59, 130, 246, 0.35)'
+            : 'rgba(30, 41, 59, 0.9)'
+          : 'rgba(15, 23, 42, 0.65)';
+        ctx.strokeStyle = unlocked ? '#475569' : '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, btnW, btnH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = unlocked ? '#f8fafc' : '#64748b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        const label = unlocked
+          ? `${lvl.id}. ${lvl.name}`
+          : `🔒 ${lvl.id}. ${lvl.name}`;
+        ctx.fillText(label, bx + 12, by + btnH / 2);
+
+        if (unlocked && best > 0) {
+          ctx.fillStyle = '#facc15';
+          ctx.textAlign = 'right';
+          ctx.font = '12px sans-serif';
+          ctx.fillText(`Best: ${best}`, bx + btnW - 12, by + btnH / 2);
+        }
+      }
+      ctx.textAlign = 'center';
+    }
 
     // Action button
     const btnW = 180;
     const btnH = 44;
     const btnX = width / 2 - btnW / 2;
-    const btnY = height / 2 + 24;
+    const btnY = state === 'start' ? height / 2 + 165 : height / 2 + 24;
     this.buttonBounds = { x: btnX, y: btnY, width: btnW, height: btnH };
 
     ctx.fillStyle = buttonColor;
@@ -117,6 +178,21 @@ class UI {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '13px sans-serif';
     ctx.fillText('or press SPACE / ENTER', width / 2, btnY + btnH + 24);
+  }
+
+  getClickedLevel(x, y) {
+    for (const btn of this.levelButtons) {
+      if (
+        btn.unlocked &&
+        x >= btn.x &&
+        x <= btn.x + btn.width &&
+        y >= btn.y &&
+        y <= btn.y + btn.height
+      ) {
+        return btn.id;
+      }
+    }
+    return null;
   }
 
   isButtonClicked(x, y) {

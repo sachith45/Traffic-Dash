@@ -17,6 +17,35 @@ const GAME_STATE = {
   LOSE: 'lose',
 };
 
+const STORAGE_KEY = 'trafficDashProgress';
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        unlockedLevel: Math.max(1, Number(parsed.unlockedLevel) || 1),
+        highScores: parsed.highScores && typeof parsed.highScores === 'object' ? parsed.highScores : {},
+      };
+    }
+  } catch (_) {
+    // Ignore storage errors
+  }
+  return { unlockedLevel: 1, highScores: {} };
+}
+
+function saveProgress(progress) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (_) {
+    // Ignore storage errors
+  }
+}
+
+let progress = loadProgress();
+let totalScore = 0;
+
 let lastTime = 0;
 let roadOffset = 0;
 let currentLevelIndex = 0;
@@ -122,7 +151,12 @@ function setKeyState(code, isPressed) {
 function handleOverlayAction() {
   ensureAudio();
   if (gameState === GAME_STATE.WIN) {
-    currentLevelIndex = (currentLevelIndex + 1) % LEVELS.length;
+    if (currentLevelIndex + 1 < LEVELS.length) {
+      currentLevelIndex += 1;
+    } else {
+      currentLevelIndex = 0;
+      totalScore = 0;
+    }
   }
   levelConfig = LEVELS[currentLevelIndex];
   level = levelConfig.id;
@@ -154,6 +188,17 @@ canvas.addEventListener('click', (e) => {
   const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
 
   if (gameState !== GAME_STATE.PLAYING) {
+    if (gameState === GAME_STATE.START) {
+      const clickedLevel = ui.getClickedLevel(x, y);
+      if (clickedLevel !== null) {
+        ensureAudio();
+        currentLevelIndex = LEVELS.findIndex((cfg) => cfg.id === clickedLevel);
+        if (currentLevelIndex < 0) currentLevelIndex = 0;
+        totalScore = 0;
+        startOrRestartGame();
+        return;
+      }
+    }
     if (ui.isButtonClicked(x, y)) {
       handleOverlayAction();
     }
@@ -390,6 +435,16 @@ function update(dt) {
     })
   ) {
     gameState = GAME_STATE.WIN;
+    const roundedScore = Math.floor(score);
+    totalScore += roundedScore;
+    progress.highScores[level] = Math.max(
+      progress.highScores[level] || 0,
+      roundedScore
+    );
+    if (level >= progress.unlockedLevel && level < LEVELS.length) {
+      progress.unlockedLevel = level + 1;
+    }
+    saveProgress(progress);
     playWinSound();
   }
 }
@@ -492,10 +547,17 @@ function render() {
     score,
     level,
     timeRemaining,
+    totalLevels: LEVELS.length,
     isFinalLevel: Boolean(levelConfig.isFinalLevel),
   });
   if (gameState !== GAME_STATE.PLAYING) {
-    ui.drawOverlay(ctx, gameState, { score, level });
+    ui.drawOverlay(ctx, gameState, {
+      score,
+      level,
+      totalScore,
+      unlockedLevel: progress.unlockedLevel,
+      highScores: progress.highScores,
+    });
   }
   ctx.restore();
 }
