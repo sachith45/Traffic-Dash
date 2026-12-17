@@ -314,13 +314,11 @@ function checkCollisions() {
   }
   for (const obstacle of obstacles.obstacles) {
     if (checkAABB(player, obstacle)) {
-      if (obstacle.type === 'oil') {
-        player.triggerControlLoss(0.85);
-        obstacle.y = canvas.height + 100;
-        continue;
+      const result = obstacle.onCollide(player, canvas.height);
+      if (result.crash) {
+        triggerCrash();
+        return;
       }
-      triggerCrash();
-      return;
     }
   }
 }

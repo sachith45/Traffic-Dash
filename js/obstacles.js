@@ -10,12 +10,6 @@ class Obstacle {
     if (type === 'barrier') {
       this.width = 64;
       this.height = 22;
-    } else if (type === 'oil') {
-      this.width = 48;
-      this.height = 30;
-    } else if (type === 'construction') {
-      this.width = 108;
-      this.height = 44;
     } else {
       this.width = 24;
       this.height = 24;
@@ -50,43 +44,13 @@ class Obstacle {
   draw(ctx) {
     if (this.type === 'barrier') {
       this._drawBarrier(ctx);
-    } else if (this.type === 'oil') {
-      this._drawOil(ctx);
-    } else if (this.type === 'construction') {
-      this._drawConstruction(ctx);
     } else {
       this._drawCone(ctx);
     }
   }
 
-  _drawOil(ctx) {
-    const cx = this.x + this.width / 2;
-    const cy = this.y + this.height / 2;
-    ctx.fillStyle = '#090b10';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, this.width / 2, this.height / 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 6, cy - 3, this.width * 0.22, this.height * 0.2, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  _drawConstruction(ctx) {
-    const { x, y, width, height } = this;
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
-    ctx.fillRect(x, y, width, height);
-
-    ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, width, height);
-
-    ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('WORK ZONE', x + width / 2, y + height / 2);
+  onCollide() {
+    return { crash: true };
   }
 
   _drawCone(ctx) {
@@ -127,6 +91,94 @@ class Obstacle {
     ctx.fillRect(x + 10, y + 2, 10, height - 8);
     ctx.fillRect(x + 30, y + 2, 10, height - 8);
     ctx.fillRect(x + 50, y + 2, 10, height - 8);
+  }
+}
+
+class OilSpill {
+  constructor(lane, road, speed) {
+    this.lane = lane;
+    this.road = road;
+    this.speed = speed;
+    this.width = 48;
+    this.height = 30;
+    const laneWidth = road.width / road.lanes;
+    this.x = road.x + lane * laneWidth + (laneWidth - this.width) / 2;
+    this.y = -this.height;
+  }
+
+  update(dt) {
+    this.y += this.speed * dt;
+  }
+
+  isOffScreen(canvasHeight) {
+    return this.y > canvasHeight + 20;
+  }
+
+  onCollide(player, canvasHeight) {
+    player.triggerControlLoss(0.85);
+    this.y = canvasHeight + 100;
+    return { crash: false };
+  }
+
+  draw(ctx) {
+    const cx = this.x + this.width / 2;
+    const cy = this.y + this.height / 2;
+    ctx.fillStyle = '#090b10';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, this.width / 2, this.height / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 6, cy - 3, this.width * 0.22, this.height * 0.2, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+class ConstructionZone {
+  constructor(lane, road, speed) {
+    this.lane = lane;
+    this.road = road;
+    this.speed = speed;
+    this.width = 108;
+    this.height = 44;
+    const laneWidth = road.width / road.lanes;
+    this.x = Math.min(
+      road.x + road.width - road.shoulderWidth - this.width,
+      Math.max(
+        road.x + road.shoulderWidth,
+        road.x + lane * laneWidth + (laneWidth - this.width) / 2
+      )
+    );
+    this.y = -this.height;
+  }
+
+  update(dt) {
+    this.y += this.speed * dt;
+  }
+
+  isOffScreen(canvasHeight) {
+    return this.y > canvasHeight + 20;
+  }
+
+  onCollide() {
+    return { crash: true };
+  }
+
+  draw(ctx) {
+    const { x, y, width, height } = this;
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+    ctx.fillRect(x, y, width, height);
+
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WORK ZONE', x + width / 2, y + height / 2);
   }
 }
 
@@ -175,13 +227,17 @@ class ObstacleManager {
       return;
     }
 
-    let type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
     const roll = Math.random();
     if (this.oilSpills && roll < 0.22) {
-      type = 'oil';
-    } else if (this.constructionZones && roll >= 0.22 && roll < 0.38) {
-      type = 'construction';
+      this.obstacles.push(new OilSpill(lane, this.road, this.roadSpeed));
+      return;
     }
+    if (this.constructionZones && roll >= 0.22 && roll < 0.38) {
+      this.obstacles.push(new ConstructionZone(lane, this.road, this.roadSpeed));
+      return;
+    }
+
+    const type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
     const moving =
       type === 'barrier' && Math.random() < this.movingBarrierChance;
     this.obstacles.push(
