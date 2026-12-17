@@ -12,7 +12,7 @@ class UI {
     return `${mins}:${paddedSecs}`;
   }
 
-  drawHUD(ctx, { score, level, timeRemaining }) {
+  drawHUD(ctx, { score, level, timeRemaining, isFinalLevel = false }) {
     const barHeight = 40;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
@@ -26,7 +26,12 @@ class UI {
     ctx.fillText(`SCORE: ${Math.floor(score)}`, 16, barHeight / 2);
 
     ctx.textAlign = 'center';
-    ctx.fillText(`LEVEL ${level}`, this.canvasWidth / 2, barHeight / 2);
+    ctx.fillStyle = isFinalLevel ? '#facc15' : '#f8fafc';
+    ctx.fillText(
+      isFinalLevel ? 'FINAL LEVEL' : `LEVEL ${level}`,
+      this.canvasWidth / 2,
+      barHeight / 2
+    );
 
     ctx.textAlign = 'right';
     ctx.fillStyle = timeRemaining <= 5 ? '#f87171' : '#f8fafc';

@@ -10,6 +10,12 @@ class Obstacle {
     if (type === 'barrier') {
       this.width = 64;
       this.height = 22;
+    } else if (type === 'oil') {
+      this.width = 48;
+      this.height = 30;
+    } else if (type === 'construction') {
+      this.width = 108;
+      this.height = 44;
     } else {
       this.width = 24;
       this.height = 24;
@@ -44,9 +50,43 @@ class Obstacle {
   draw(ctx) {
     if (this.type === 'barrier') {
       this._drawBarrier(ctx);
+    } else if (this.type === 'oil') {
+      this._drawOil(ctx);
+    } else if (this.type === 'construction') {
+      this._drawConstruction(ctx);
     } else {
       this._drawCone(ctx);
     }
+  }
+
+  _drawOil(ctx) {
+    const cx = this.x + this.width / 2;
+    const cy = this.y + this.height / 2;
+    ctx.fillStyle = '#090b10';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, this.width / 2, this.height / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 6, cy - 3, this.width * 0.22, this.height * 0.2, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  _drawConstruction(ctx) {
+    const { x, y, width, height } = this;
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+    ctx.fillRect(x, y, width, height);
+
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WORK ZONE', x + width / 2, y + height / 2);
   }
 
   _drawCone(ctx) {
@@ -105,6 +145,8 @@ class ObstacleManager {
     this.spawnMax = config.obstacleDensity?.max ?? 3.4;
     this.barrierChance = config.obstacleDensity?.barrierChance ?? 0.45;
     this.movingBarrierChance = config.movingBarriers ? 0.5 : 0;
+    this.oilSpills = Boolean(config.oilSpills);
+    this.constructionZones = Boolean(config.constructionZones);
   }
 
   update(dt) {
@@ -133,7 +175,13 @@ class ObstacleManager {
       return;
     }
 
-    const type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
+    let type = Math.random() < this.barrierChance ? 'barrier' : 'cone';
+    const roll = Math.random();
+    if (this.oilSpills && roll < 0.22) {
+      type = 'oil';
+    } else if (this.constructionZones && roll >= 0.22 && roll < 0.38) {
+      type = 'construction';
+    }
     const moving =
       type === 'barrier' && Math.random() < this.movingBarrierChance;
     this.obstacles.push(

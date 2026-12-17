@@ -80,6 +80,30 @@ const LEVELS = [
       sky: '#0d1017',
     },
   },
+  {
+    id: 5,
+    name: 'Final Gauntlet',
+    isFinalLevel: true,
+    roadSpeed: 390,
+    timeLimit: 22,
+    levelDistance: 7800,
+    road: { x: 20, width: 440, lanes: 5 },
+    trafficDensity: { min: 0.3, max: 0.62 },
+    trafficSpeedMin: 280,
+    trafficSpeedMax: 450,
+    obstacleDensity: { min: 0.9, max: 1.6, barrierChance: 0.65 },
+    movingBarriers: true,
+    laneShift: true,
+    oilSpills: true,
+    constructionZones: true,
+    bonusFrequency: { min: 1.5, max: 2.8 },
+    boostFrequency: { min: 4.0, max: 7.0 },
+    theme: {
+      road: '#1b1f29',
+      grass: '#151c18',
+      sky: '#090b10',
+    },
+  },
 ];
 
 function getLevelConfig(levelId) {

@@ -15,14 +15,23 @@ class Player {
     this.accel = 1800;
     this.friction = 1400;
     this.slippery = false;
+    this.controlLostTimer = 0;
   }
 
   setSlippery(isSlippery) {
     this.slippery = Boolean(isSlippery);
   }
 
+  triggerControlLoss(duration) {
+    this.controlLostTimer = Math.max(this.controlLostTimer, duration);
+  }
+
   update(dt, input) {
-    const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (this.controlLostTimer > 0) {
+      this.controlLostTimer = Math.max(0, this.controlLostTimer - dt);
+    }
+    const hasControl = this.controlLostTimer <= 0;
+    const dx = hasControl ? (input.right ? 1 : 0) - (input.left ? 1 : 0) : 0;
     const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
 
     const accelX = this.slippery ? 950 : this.accel;

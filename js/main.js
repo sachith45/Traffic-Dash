@@ -225,6 +225,7 @@ function startOrRestartGame() {
   player.y = canvas.height - player.height - 30;
   player.vx = 0;
   player.vy = 0;
+  player.controlLostTimer = 0;
   player.setSlippery(Boolean(levelConfig.slipperySteering));
 
   traffic.cars = [];
@@ -313,6 +314,11 @@ function checkCollisions() {
   }
   for (const obstacle of obstacles.obstacles) {
     if (checkAABB(player, obstacle)) {
+      if (obstacle.type === 'oil') {
+        player.triggerControlLoss(0.85);
+        obstacle.y = canvas.height + 100;
+        continue;
+      }
       triggerCrash();
       return;
     }
@@ -484,7 +490,12 @@ function render() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  ui.drawHUD(ctx, { score, level, timeRemaining });
+  ui.drawHUD(ctx, {
+    score,
+    level,
+    timeRemaining,
+    isFinalLevel: Boolean(levelConfig.isFinalLevel),
+  });
   if (gameState !== GAME_STATE.PLAYING) {
     ui.drawOverlay(ctx, gameState, { score, level });
   }
