@@ -62,7 +62,7 @@ class UI {
   drawOverlay(
     ctx,
     state,
-    { score, level, totalScore = 0, unlockedLevel = 1, highScores = {} }
+    { score, level, totalScore = 0, unlockedLevel = 1, highScores = {}, stars = 0 }
   ) {
     const { width, height } = ctx.canvas;
 
@@ -106,6 +106,14 @@ class UI {
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '15px sans-serif';
     ctx.fillText(subtitle, width / 2, subtitleY);
+
+    if (state === 'win') {
+      ctx.font = '26px sans-serif';
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < stars ? '#facc15' : '#475569';
+        ctx.fillText('★', width / 2 - 32 + i * 32, height / 2 + 8);
+      }
+    }
 
     if (state === 'start') {
       const btnW = 300;

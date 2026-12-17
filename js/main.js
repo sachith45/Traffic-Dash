@@ -45,6 +45,8 @@ function saveProgress(progress) {
 
 let progress = loadProgress();
 let totalScore = 0;
+let collisionCount = 0;
+let lastWinStars = 0;
 
 let lastTime = 0;
 let roadOffset = 0;
@@ -260,6 +262,8 @@ function startOrRestartGame() {
   finishLineY = null;
   roadOffset = 0;
   boostTimer = 0;
+  collisionCount = 0;
+  lastWinStars = 0;
 
   input.left = false;
   input.right = false;
@@ -360,7 +364,9 @@ function checkCollisions() {
   for (const obstacle of obstacles.obstacles) {
     if (checkAABB(player, obstacle)) {
       const result = obstacle.onCollide(player, canvas.height);
-      if (result.crash) {
+      if (!result.crash) {
+        collisionCount += 1;
+      } else {
         triggerCrash();
         return;
       }
@@ -435,6 +441,9 @@ function update(dt) {
     })
   ) {
     gameState = GAME_STATE.WIN;
+    lastWinStars = 1 +
+      (timeRemaining >= levelConfig.timeLimit * 0.25 ? 1 : 0) +
+      (collisionCount === 0 ? 1 : 0);
     const roundedScore = Math.floor(score);
     totalScore += roundedScore;
     progress.highScores[level] = Math.max(
@@ -557,6 +566,7 @@ function render() {
       totalScore,
       unlockedLevel: progress.unlockedLevel,
       highScores: progress.highScores,
+      stars: lastWinStars,
     });
   }
   ctx.restore();
