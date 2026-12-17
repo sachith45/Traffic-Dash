@@ -75,10 +75,18 @@ function playWinSound() {
 }
 
 const player = new Player(canvas.width, canvas.height, ROAD);
+player.setSlippery(Boolean(levelConfig.slipperySteering));
 const traffic = new TrafficManager(ROAD, canvas.height, levelConfig);
 const obstacles = new ObstacleManager(ROAD, canvas.height, roadSpeed, levelConfig);
 const pickups = new PickupManager(ROAD, canvas.height, roadSpeed, levelConfig);
 const ui = new UI(canvas.width);
+
+const raindrops = Array.from({ length: 75 }, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  len: 10 + Math.random() * 12,
+  speed: 520 + Math.random() * 240,
+}));
 
 const input = {
   left: false,
@@ -208,6 +216,7 @@ function startOrRestartGame() {
   player.y = canvas.height - player.height - 30;
   player.vx = 0;
   player.vy = 0;
+  player.setSlippery(Boolean(levelConfig.slipperySteering));
 
   traffic.cars = [];
   traffic.spawnTimer = 0.6;
@@ -330,6 +339,17 @@ function update(dt) {
   obstacles.update(dt);
   pickups.update(dt);
 
+  if (levelConfig.rain) {
+    for (const drop of raindrops) {
+      drop.y += drop.speed * dt;
+      drop.x -= 40 * dt;
+      if (drop.y > canvas.height) {
+        drop.y = -drop.len;
+        drop.x = Math.random() * (canvas.width + 40);
+      }
+    }
+  }
+
   const earned = pickups.collectCollisions(player, checkAABB);
   if (earned > 0) {
     score += earned;
@@ -371,6 +391,57 @@ function drawFinishLine() {
   }
 }
 
+function drawNightAndHeadlights() {
+  if (!levelConfig.nightOverlay) {
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(5, 8, 18, 0.45)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Player headlight cones lighting the road ahead
+  const beamHeight = 200;
+  const leftX = player.x + 10;
+  const rightX = player.x + player.width - 10;
+  const topY = player.y + 2;
+
+  const grad = ctx.createLinearGradient(0, topY, 0, topY - beamHeight);
+  grad.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+  grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(leftX - 4, topY);
+  ctx.lineTo(leftX - 36, topY - beamHeight);
+  ctx.lineTo(leftX + 26, topY - beamHeight);
+  ctx.lineTo(leftX + 4, topY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(rightX - 4, topY);
+  ctx.lineTo(rightX - 26, topY - beamHeight);
+  ctx.lineTo(rightX + 36, topY - beamHeight);
+  ctx.lineTo(rightX + 4, topY);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawRain() {
+  if (!levelConfig.rain) {
+    return;
+  }
+
+  ctx.strokeStyle = 'rgba(148, 197, 255, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (const drop of raindrops) {
+    ctx.moveTo(drop.x, drop.y);
+    ctx.lineTo(drop.x - 3, drop.y + drop.len);
+  }
+  ctx.stroke();
+}
+
 function render() {
   ctx.save();
   if (shakeTimer > 0) {
@@ -387,6 +458,8 @@ function render() {
   pickups.draw(ctx);
   traffic.draw(ctx);
   player.draw(ctx);
+  drawNightAndHeadlights();
+  drawRain();
 
   if (flashAlpha > 0) {
     ctx.fillStyle = `rgba(239, 68, 68, ${flashAlpha})`;

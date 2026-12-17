@@ -37,6 +37,28 @@ const LEVELS = [
       sky: '#0d0f14',
     },
   },
+  {
+    id: 3,
+    name: 'Rainy Night',
+    roadSpeed: 330,
+    timeLimit: 24,
+    levelDistance: 5600,
+    trafficDensity: { min: 0.4, max: 0.8 },
+    trafficSpeedMin: 220,
+    trafficSpeedMax: 360,
+    obstacleDensity: { min: 1.0, max: 1.9, barrierChance: 0.65 },
+    movingBarriers: true,
+    laneShift: true,
+    bonusFrequency: { min: 1.8, max: 3.2 },
+    rain: true,
+    nightOverlay: true,
+    slipperySteering: true,
+    theme: {
+      road: '#161a22',
+      grass: '#0c1512',
+      sky: '#05070b',
+    },
+  },
 ];
 
 function getLevelConfig(levelId) {

@@ -14,14 +14,22 @@ class Player {
     this.maxSpeedY = 260;
     this.accel = 1800;
     this.friction = 1400;
+    this.slippery = false;
+  }
+
+  setSlippery(isSlippery) {
+    this.slippery = Boolean(isSlippery);
   }
 
   update(dt, input) {
     const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
 
-    this.vx = this._applyAxisVelocity(this.vx, dx, this.maxSpeedX, dt);
-    this.vy = this._applyAxisVelocity(this.vy, dy, this.maxSpeedY, dt);
+    const accelX = this.slippery ? 950 : this.accel;
+    const frictionX = this.slippery ? 420 : this.friction;
+
+    this.vx = this._applyAxisVelocity(this.vx, dx, this.maxSpeedX, accelX, frictionX, dt);
+    this.vy = this._applyAxisVelocity(this.vy, dy, this.maxSpeedY, this.accel, this.friction, dt);
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -51,12 +59,12 @@ class Player {
     }
   }
 
-  _applyAxisVelocity(vel, dir, maxSpeed, dt) {
+  _applyAxisVelocity(vel, dir, maxSpeed, accel, friction, dt) {
     if (dir !== 0) {
-      vel += dir * this.accel * dt;
+      vel += dir * accel * dt;
       return Math.max(-maxSpeed, Math.min(maxSpeed, vel));
     }
-    const decel = this.friction * dt;
+    const decel = friction * dt;
     if (Math.abs(vel) <= decel) {
       return 0;
     }
